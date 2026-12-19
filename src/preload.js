@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('dockApi', {
   onWorkspaceNote: on('workspace'),
   onGame: on('game'),
   onSession: on('session'),
+  onIslandAway: on('island-away'),
   onHudSettings: on('hud-settings'),
   onStatsHistory: on('stats-history'),
   companionClip: (id) => ipcRenderer.send('companion-clip', id),

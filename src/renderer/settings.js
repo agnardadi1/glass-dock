@@ -81,6 +81,8 @@ function build(info) {
   const isl = (patch) => save({ island: { ...s.island, ...patch } });
   const ISW = { iOn: 'on', iFull: 'fullscreenHide', iMusic: 'music', iVolume: 'volume', iPrivacy: 'privacy', iShots: 'shots', iDownloads: 'downloads', iTimer: 'timer' };
   for (const [id, key] of Object.entries(ISW)) $(id).addEventListener('change', (e) => isl({ [key]: e.target.checked }));
+  $('iHoverHide').addEventListener('change', (e) => isl({ hoverHide: e.target.checked }));
+  $('iHoverDelay').addEventListener('input', (e) => isl({ hoverHideDelay: +e.target.value }));
   $('iAlign').innerHTML = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
   $('iAlign').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) isl({ align: b.dataset.v }); });
   $('iIdle').innerHTML = [['hide', 'Hide it'], ['pill', 'Small pill'], ['clock', 'Pill with clock']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
@@ -165,6 +167,8 @@ function sync() {
   const I = s.island || {};
   const ISW = { iOn: 'on', iFull: 'fullscreenHide', iMusic: 'music', iVolume: 'volume', iPrivacy: 'privacy', iShots: 'shots', iDownloads: 'downloads', iTimer: 'timer' };
   for (const [id, key] of Object.entries(ISW)) $(id).checked = !!I[key];
+  $('iHoverHide').checked = !!I.hoverHide;
+  $('iHoverDelay').value = I.hoverHideDelay || 3; $('iHoverDelayOut').textContent = (I.hoverHideDelay || 3) + ' s'; $('iHoverDelay').disabled = !I.hoverHide;
   $('iAlign').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === I.align));
   $('iIdle').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === I.idle));
   $('iTop').value = I.top; $('iTopOut').textContent = I.top + ' px';

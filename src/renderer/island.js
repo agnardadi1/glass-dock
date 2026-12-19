@@ -536,6 +536,7 @@ api.onSound((st) => {
 api.onUpdate((u) => show('update', 15000, u));
 api.onGame((g) => { game = g; lastSig = ''; render(); });
 api.onSession((d) => { if (S) show('session', 14000, d); });
+api.onIslandAway((a) => document.body.classList.toggle('away', !!a)); // hide-while-hovered
 api.onWorkspaceNote((m) => show('ws', m.phase === 'start' ? 20000 : 2200, m));
 api.onWeather((w) => { weather = w; render(); });
 api.onStats((st) => {

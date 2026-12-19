@@ -17,6 +17,8 @@ const DEFAULT_ISLAND = {
   scale: 1,
   idle: 'clock',            // 'hide' | 'pill' | 'clock'
   fullscreenHide: true,
+  hoverHide: false,         // the island fades away while the cursor is over it, and comes back a moment after it leaves
+  hoverHideDelay: 3,        // seconds
   music: true, volume: true, privacy: true, shots: true, downloads: true, timer: false,
   // what hovering the quiet island shows (each can be switched off)
   panels: { clock: true, weather: true, stats: true, resume: true, launch: true, clipboard: true },

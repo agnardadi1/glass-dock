@@ -40,6 +40,8 @@ module.exports = function createIsland({ getSettings, win32, dockDisplay, fullsc
     return { x, y: b.y + Math.round(o.top || 0), width: w, height: h };
   }
 
+  let away = false, sentAway = false, leftAt = 0; // hide-while-hovered state
+
   function create() {
     win = new BrowserWindow({
       ...boundsFor(pickDisplay()),
@@ -78,6 +80,24 @@ module.exports = function createIsland({ getSettings, win32, dockDisplay, fullsc
     const z = o.scale || 1;
     const x = (c.x - wb.x), y = (c.y - wb.y);
     const inside = x >= pill.x * z - 6 && x <= (pill.x + pill.width) * z + 6 && y >= pill.y * z - 6 && y <= (pill.y + pill.height) * z + 6;
+    if (o.hoverHide) {
+      // "Hide while hovered": the island never takes the mouse (your browser tabs underneath stay clickable).
+      // It fades while the cursor is over it and returns a few seconds after the cursor leaves. Holding Shift
+      // over it keeps it visible and usable.
+      const shift = win32.available && win32.keyDown(0x10);
+      const now = Date.now();
+      if (inside) {
+        if (shift) { away = false; leftAt = 0; } else { away = true; leftAt = 0; }
+      } else if (away) {
+        if (!leftAt) leftAt = now;
+        else if (now - leftAt >= Math.max(1, Math.min(5, o.hoverHideDelay || 3)) * 1000) { away = false; leftAt = 0; }
+      }
+      const take = inside && shift;
+      if (take !== capturing) { capturing = take; win.setIgnoreMouseEvents(!take, { forward: true }); }
+      if (away !== sentAway) { sentAway = away; send('island-away', away); }
+      return;
+    }
+    if (away || sentAway) { away = false; leftAt = 0; sentAway = false; send('island-away', false); }
     if (inside !== capturing) { capturing = inside; win.setIgnoreMouseEvents(!inside, { forward: true }); }
   }
 
