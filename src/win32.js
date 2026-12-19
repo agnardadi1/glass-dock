@@ -8,7 +8,7 @@ if (!isWin) {
   const noop = () => {};
   module.exports = {
     available: false,
-    listWindows: () => [], foregroundInfo: () => null, gameFps: () => null, keyDown: () => false, windowInfo: () => null, clipboardSeq: () => 0,
+    listWindows: () => [], foregroundInfo: () => null, gameFps: () => null, windowInfo: () => null, clipboardSeq: () => 0,
     focus: noop, minimize: noop, close: noop, rect: () => null, place: noop, raise: noop, moveTo: noop, toTop: noop,
     registerShellHook: () => null, setForegroundRaw: noop, windowIcon: () => null,
     pressKeys: noop, showTaskbars: noop, taskbarAutoHide: () => false, setTaskbarAutoHide: noop,
@@ -107,7 +107,6 @@ if (!isWin) {
     GetWindowRect: user32.func('bool __stdcall GetWindowRect(HWND hwnd, _Out_ RECT *rect)'),
     FindWindowW: user32.func('HWND __stdcall FindWindowW(str16 cls, str16 title)'),
     FindWindowExW: user32.func('HWND __stdcall FindWindowExW(HWND parent, HWND after, str16 cls, str16 title)'),
-    GetAsyncKeyState: user32.func('int __stdcall GetAsyncKeyState(int vk)'),
     keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
     SystemParametersInfoW: user32.func('bool __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, void *pv, uint32_t winIni)'),
     SetWinEventHook: user32.func('void * __stdcall SetWinEventHook(uint32_t min, uint32_t max, void *hmod, WinEventProc *cb, uint32_t pid, uint32_t tid, uint32_t flags)'),
@@ -262,8 +261,6 @@ const hwndNum = (h) => (Buffer.isBuffer(h) ? h.readBigUInt64LE(0) : h ? koffi.ad
       return f.RegisterWindowMessageW('SHELLHOOK');
     },
     addrOf: (h) => koffi.address(h),
-    // Is this key held right now? (vk 0x10 = Shift)
-    keyDown: (vk) => (f.GetAsyncKeyState(vk) & 0x8000) !== 0,
     // Frame rate of a game, from RivaTuner Statistics Server's shared memory (comes with MSI Afterburner).
     // Returns { fps } for that process, null if RTSS isn't running or doesn't see the game.
     gameFps(pid) {

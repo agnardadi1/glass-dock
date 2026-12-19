@@ -40,7 +40,7 @@ module.exports = function createIsland({ getSettings, win32, dockDisplay, fullsc
     return { x, y: b.y + Math.round(o.top || 0), width: w, height: h };
   }
 
-  let away = false, sentAway = false, leftAt = 0; // hide-while-hovered state
+  let hs = 'normal', enterAt = 0; // hide-while-hovered: 'normal' | 'hidden' | 'awake'
 
   function create() {
     win = new BrowserWindow({
@@ -72,6 +72,7 @@ module.exports = function createIsland({ getSettings, win32, dockDisplay, fullsc
     } else if (shown) {
       shown = false;
       win.hide();
+      if (hs !== 'normal') { hs = 'normal'; send('island-away', false); }
       if (capturing) { capturing = false; win.setIgnoreMouseEvents(true, { forward: true }); }
     }
     if (!shown || !pill) return;
@@ -79,29 +80,31 @@ module.exports = function createIsland({ getSettings, win32, dockDisplay, fullsc
     const wb = win.getBounds();
     const z = o.scale || 1;
     const x = (c.x - wb.x), y = (c.y - wb.y);
-    const inside = x >= pill.x * z - 6 && x <= (pill.x + pill.width) * z + 6 && y >= pill.y * z - 6 && y <= (pill.y + pill.height) * z + 6;
     if (o.hoverHide) {
-      // "Hide while hovered": the island never takes the mouse (your browser tabs underneath stay clickable).
-      // It fades while the cursor is over it and returns a few seconds after the cursor leaves. Holding Shift
-      // over it keeps it visible and usable.
-      const shift = win32.available && win32.keyDown(0x10);
+      // "Hide while I hover": the island never forwards the mouse to its page (so it can't open its hover panel
+      // while it's going away). Cursor over its spot -> it shrinks away. Cursor stays there for the wake delay ->
+      // it comes back and takes the mouse. Cursor leaves -> back to normal straight away.
+      const m = hs === 'normal' ? 2 : 10; // a little slack once it's hidden, so the edge doesn't flicker
+      const inside = x >= pill.x * z - m && x <= (pill.x + pill.width) * z + m && y >= pill.y * z - m && y <= (pill.y + pill.height) * z + m;
       const now = Date.now();
-      if (inside) {
-        if (shift) { away = false; leftAt = 0; } else { away = true; leftAt = 0; }
-      } else if (away) {
-        if (!leftAt) leftAt = now;
-        else if (now - leftAt >= Math.max(1, Math.min(5, o.hoverHideDelay || 3)) * 1000) { away = false; leftAt = 0; }
+      let next = hs;
+      if (!inside) next = 'normal';
+      else if (hs === 'normal') { next = 'hidden'; enterAt = now; }
+      else if (hs === 'hidden' && now - enterAt >= Math.max(1, Math.min(5, o.hoverHideDelay || 3)) * 1000) next = 'awake';
+      if (next !== hs) {
+        hs = next;
+        send('island-away', hs === 'hidden');
+        const take = hs === 'awake';
+        if (take !== capturing) { capturing = take; win.setIgnoreMouseEvents(!take); } // no { forward: true }: the page never sees the mouse unless awake
       }
-      const take = inside && shift;
-      if (take !== capturing) { capturing = take; win.setIgnoreMouseEvents(!take, { forward: true }); }
-      if (away !== sentAway) { sentAway = away; send('island-away', away); }
       return;
     }
-    if (away || sentAway) { away = false; leftAt = 0; sentAway = false; send('island-away', false); }
+    if (hs !== 'normal') { hs = 'normal'; send('island-away', false); capturing = false; win.setIgnoreMouseEvents(true, { forward: true }); }
+    const inside = x >= pill.x * z - 6 && x <= (pill.x + pill.width) * z + 6 && y >= pill.y * z - 6 && y <= (pill.y + pill.height) * z + 6;
     if (inside !== capturing) { capturing = inside; win.setIgnoreMouseEvents(!inside, { forward: true }); }
   }
 
-  ipcMain.on('island-rect', (_e, r) => { pill = r; });
+  ipcMain.on('island-rect', (_e, r) => { if (hs !== 'hidden') pill = r; }); // while it's shrunk away, keep the spot it had
 
   // ---------- screenshots / copied images ----------
   let lastSeq = null, lastShot = null, lastImgSig = '';
